@@ -1079,8 +1079,13 @@ export class McpServer {
                 // We have a params schema as the first arg
                 inputSchema = rest.shift() as ZodRawShapeCompat;
 
-                // Check if the next arg is potentially annotations
-                if (rest.length > 1 && typeof rest[0] === 'object' && rest[0] !== null && !isZodRawShapeCompat(rest[0])) {
+                // Check if the next arg is potentially annotations (an empty object is valid ToolAnnotations)
+                if (
+                    rest.length > 1 &&
+                    typeof rest[0] === 'object' &&
+                    rest[0] !== null &&
+                    (Object.keys(rest[0]).length === 0 || !isZodRawShapeCompat(rest[0]))
+                ) {
                     // Case: tool(name, paramsSchema, annotations, cb)
                     // Or: tool(name, description, paramsSchema, annotations, cb)
                     annotations = rest.shift() as ToolAnnotations;
@@ -1094,6 +1099,9 @@ export class McpServer {
             }
         }
         const callback = rest[0] as ToolCallback<ZodRawShapeCompat | undefined>;
+        if (typeof callback !== 'function') {
+            throw new TypeError(`Tool ${name} expected a handler function, but received ${typeof callback}`);
+        }
 
         return this._createRegisteredTool(
             name,

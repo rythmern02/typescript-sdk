@@ -1111,6 +1111,29 @@ describe.each(zodTestMatrix)('$zodVersionLabel', (entry: ZodMatrixEntry) => {
             expect(result.tools[1].annotations).toEqual(result.tools[0].annotations);
         });
 
+        test('should register and call tool with params schema and empty annotations', async () => {
+            const mcpServer = new McpServer({
+                name: 'test server',
+                version: '1.0'
+            });
+            const client = new Client({
+                name: 'test client',
+                version: '1.0'
+            });
+
+            mcpServer.tool('greet', 'Greet someone', { name: z.string() }, {}, async ({ name }) => ({
+                content: [{ type: 'text', text: `Hello, ${name}` }]
+            }));
+
+            const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+            await Promise.all([client.connect(clientTransport), mcpServer.server.connect(serverTransport)]);
+
+            const result = await client.callTool({ name: 'greet', arguments: { name: 'world' } });
+            expect(result).toEqual({
+                content: [{ type: 'text', text: 'Hello, world' }]
+            });
+        });
+
         /***
          * Test: Tool Argument Validation
          */
